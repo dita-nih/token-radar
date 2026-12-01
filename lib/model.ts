@@ -187,10 +187,16 @@ const TERM_CLAMP: Record<string, [number, number]> = {
 };
 const TERM_NAMES = ['growth', 'age', 'breadth', 'category', 'noise'];
 
-/** The fit universe: live-token protocols whose market cap is a price, not a peg. */
+/** The fit universe: live-token protocols whose market cap is a price, not a peg.
+ *  Only peers with a positive TVL and a positive market cap can be fitted:
+ *  the fit takes log10 of both, and a zero or negative one makes log10
+ *  -Infinity or NaN, which poisons the OLS coefficients to NaN and every
+ *  fitted value after them. A sealed snapshot can hold such a peer (a token
+ *  that trades with a reported cap of 0, a protocol with no TVL left), so
+ *  the universe must exclude them here, not trust the snapshot never to. */
 function fitUniverse(snapshot: Snapshot): SnapshotProtocol[] {
   return snapshot.protocols.filter(
-    (p) => p.mcap_usd !== null && p.category !== 'CEX' && p.category !== 'Stablecoins',
+    (p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0 && p.category !== 'CEX' && p.category !== 'Stablecoins',
   );
 }
 
@@ -358,7 +364,10 @@ export function fittedValue(p: SnapshotProtocol, model: FittedModel, asOf: strin
   if (model.fallback) {
     return { fitted: v1Implied(p, asOf), growthCoef: 0, ageCoef: 0, breadthCoef: 0, catAdj: 0 };
   }
-  let lp = model.base.a + model.base.b * Math.log10(p.tvl_usd);
+  // A scored protocol with no TVL left (tvl 0 or negative) has no log10:
+  // floor it at $1 so the log stays finite and the fitted value stays a
+  // number the gate accepts, instead of NaN failing the whole board.
+  let lp = model.base.a + model.base.b * Math.log10(Math.max(p.tvl_usd, 1));
   const gc = model.terms['growth'] ?? 0;
   const ac = model.terms['age'] ?? 0;
   const bc = model.terms['breadth'] ?? 0;
@@ -367,7 +376,7 @@ export function fittedValue(p: SnapshotProtocol, model: FittedModel, asOf: strin
   lp += ac * featureValue('age', p, asOf);
   lp += bc * featureValue('breadth', p, asOf);
   lp += ca;
-  const fitted = clamp(Math.pow(10, lp), 1, 1e14);
+  const fitted = Number.isFinite(lp) ? clamp(Math.pow(10, lp), 1, 1e14) : 1;
   return { fitted: Math.round(fitted), growthCoef: gc, ageCoef: ac, breadthCoef: bc, catAdj: ca };
 }
 
@@ -377,7 +386,9 @@ export function impliedValue(p: SnapshotProtocol, model: FittedModel, asOf: stri
   const age = ageDays(asOf, p.listed_at);
   const f = fittedValue(p, model, asOf);
   const odds = model.fallback ? 1 : oddsOf(p, model.report, asOf);
-  const implied = Math.max(1, Math.round(f.fitted * odds));
+  // Never hand the gate a non-finite implied value: a NaN here fails the
+  // whole board, so a broken number becomes the $1 floor instead.
+  const implied = Number.isFinite(f.fitted) && Number.isFinite(odds) ? Math.max(1, Math.round(f.fitted * odds)) : 1;
   return { implied, fitted: f.fitted, odds, growthCoef: f.growthCoef, ageCoef: f.ageCoef, breadthCoef: f.breadthCoef, catAdj: f.catAdj, age };
 }
 
