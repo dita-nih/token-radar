@@ -109,7 +109,8 @@ tbody tr[data-selected="true"]{background:#123527}
 .formula b{color:var(--acc);font-weight:600}
 .note{margin-top:var(--s4);padding:var(--s4);border:1px dashed var(--line2);border-radius:var(--r);color:var(--muted);font-size:13px}
 .note b{color:var(--ink)}
-.detail{position:fixed;top:0;right:0;bottom:0;width:min(560px,94vw);z-index:10;background:var(--panel);border-left:1px solid var(--line2);padding:var(--s5);overflow-y:auto;margin:0 0 0 auto;max-height:100%;color:var(--ink)}
+.detail{position:fixed;top:0;right:0;bottom:0;width:min(560px,94vw);z-index:10;background:var(--panel);border-left:1px solid var(--line2);padding:var(--s5);overflow-y:auto;overflow-x:hidden;margin:0 0 0 auto;max-height:100%;color:var(--ink)}
+.detail p{overflow-wrap:anywhere}
 .detail::backdrop{background:rgba(3,8,11,.6)}
 .detail-head{display:flex;align-items:start;justify-content:space-between;gap:var(--s4)}
 .detail h2{margin-top:6px;font-size:24px}
@@ -118,12 +119,38 @@ tbody tr[data-selected="true"]{background:#123527}
 .detail-section h3{margin-bottom:var(--s2)}
 .big{font:700 30px/1.1 var(--num);color:var(--acc);letter-spacing:-.02em}
 .equation{display:grid;gap:var(--s2);font:400 13px var(--num)}
-.equation div{display:flex;justify-content:space-between;gap:var(--s3)}
-.equation span{color:var(--muted)}
+.equation div{display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.equation span{color:var(--muted);overflow-wrap:anywhere}
+.equation b{white-space:nowrap}
 .steps{margin:0;padding-left:20px;display:grid;gap:var(--s3)}
 .steps li{padding-left:var(--s1)}
 .steps b{display:block;font-weight:600}
+.steps li.verdict{border:1px solid #2fd6a366;border-radius:var(--r-sm);padding:var(--s3);margin-left:-20px;list-style:none;background:#0e2a22}
 .cost{color:var(--muted);font-size:12px;font-family:var(--num)}
+/* Integrity strip: the board answers its own checks on the cover. */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s3) var(--s4);margin-bottom:var(--s5);border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:12px}
+.strip-title{color:var(--muted);font-weight:600}
+.check{display:flex;flex-direction:column;line-height:1.35}
+.check b{color:var(--acc);font-weight:600;white-space:nowrap}
+.check.bad b{color:var(--red)}
+.check span{color:var(--muted)}
+/* Lanes: every protocol in the snapshot, accounted for. */
+.lanes{margin-top:var(--s6)}
+.lanes h2{margin-bottom:var(--s1)}
+.lanes>.sub{margin-bottom:var(--s4)}
+.lane-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3);margin-bottom:var(--s4)}
+.lane{border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);background:var(--panel)}
+.lane b{display:block;font:600 16px var(--num)}
+.lane span{color:var(--muted);font-size:12px}
+/* Fitted-model term table. */
+.fit-table{display:grid;gap:0;margin-top:var(--s3);font:400 12px var(--num);border-top:1px solid var(--line)}
+.frow{display:grid;grid-template-columns:1.1fr 1.2fr 1.2fr .7fr;gap:var(--s2);padding:6px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.frow.head{color:var(--ink);font-weight:650}
+.frow span:last-child{text-align:right;color:var(--acc)}
+@media (max-width:960px){
+  .lane-grid{grid-template-columns:repeat(2,1fr)}
+  .frow{grid-template-columns:1fr 1fr;gap:2px 8px}
+}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s3)}
 @media (max-width:960px){
   .shell{padding:var(--s4)}
